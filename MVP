@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>M.V.P MAINTENANCE HN - Sistema de Control de Mantenimiento</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; color: #000000 !important; }
+            .print-container {
+                box-shadow: none !important;
+                border: 1px solid #18181b !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .print-break-inside-avoid { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="bg-zinc-100 text-zinc-900 min-h-screen flex flex-col">
+
+    <!-- Input oculto para cambiar logo manualmente si se abre sin la imagen local -->
+    <input type="file" id="logoFileInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+
+    <!-- Header Principal -->
+    <header class="bg-black text-white border-b-4 border-red-600 sticky top-0 z-30 shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo y Título -->
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="document.getElementById('logoFileInput').click()" title="Haz clic para cargar o cambiar el logo de la empresa"
+                    class="relative w-12 h-12 rounded-full bg-zinc-900 border-2 border-red-600 overflow-hidden flex items-center justify-center shrink-0 hover:opacity-90 transition">
+                    <img id="headerLogoImg" src="image_fdb819.jpg" alt="MVP"
+                        class="w-full h-full object-cover"
+                        onerror="this.style.display='none'; document.getElementById('headerLogoFallback').style.display='flex';" />
+                    <span id="headerLogoFallback" style="display:none;" class="w-full h-full items-center justify-center text-xs font-extrabold tracking-tight text-white bg-black">MVP</span>
+                </button>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-white">
+                        M.V.P <span class="text-red-500">MAINTENANCE HN</span>
+                    </h1>
+                    <p class="text-[11px] text-zinc-400 font-medium tracking-wide uppercase">Store &amp; Service Center</p>
+                </div>
+            </div>
+
+            <!-- Estado de Nube y Acciones -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="autosaveIndicator" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium bg-zinc-900 text-emerald-400 border border-zinc-700 rounded-lg">
+                    <span id="autosaveDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="autosaveText">Conectando nube...</span>
+                </span>
+                <button type="button" onclick="copyShareLink()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 rounded-lg transition">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Compartir</span>
+                </button>
+                <button type="button" onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700 rounded-lg transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Exportar Excel</span>
+                </button>
+                <button type="button" onclick="openEquipmentModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Nuevo Equipo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navegación por Pestañas -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto border-t border-zinc-800 pt-1">
+            <button type="button" onclick="switchTab('equipments')" id="tabEquipments"
+                class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-red-600 text-white whitespace-nowrap transition">
+                Equipos
+            </button>
+            <button type="button" onclick="switchTab('history')" id="tabHistory"
+                class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
+                Historial
+            </button>
+            <button type="button" onclick="switchTab('excel')" id="tabExcel"
+                class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
+                Hoja Excel
+            </button>
+            <button type="button" onclick="switchTab('warranty')" id="tabWarranty"
+                class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
+                Hoja de Garantía
+            </button>
+            <button type="button" onclick="switchTab('workorder')" id="tabWorkorder"
+                class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition">
+                Orden de Trabajo
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+        <!-- KPIs -->
+        <section id="kpiSection" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 no-print">
+            <div class="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm">
+                <p class="text-xs font-semibold text-zinc-500 uppercase">Total Equipos</p>
+                <p id="kpiTotal" class="text-2xl font-extrabold text-zinc-900 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm">
+                <p class="text-xs font-semibold text-emerald-600 uppercase">Al Día</p>
+                <p id="kpiOk" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm">
+                <p class="text-xs font-semibold text-amber-600 uppercase">Próximos (≤15 días)</p>
+                <p id="kpiSoon" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-zinc-200 shadow-sm">
+                <p class="text-xs font-semibold text-red-600 uppercase">Vencidos</p>
+                <p id="kpiOverdue" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
+            </div>
+        </section>
+
+        <!-- VISTA: EQUIPOS -->
+        <section id="viewEquipments" class="space-y-4">
+            <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white p-4 rounded-xl border border-zinc-200 shadow-sm">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" oninput="renderEquipments()" placeholder="Buscar por cliente, equipo, marca o serie..."
+                        class="w-full pl-9 pr-4 py-2 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600" />
+                </div>
+                <select id="statusFilter" onchange="renderEquipments()"
+                    class="px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600 bg-white">
+                    <option value="ALL">Todos los estados</option>
+                    <option value="OK">Al día</option>
+                    <option value="SOON">Próximos</option>
+                    <option value="OVERDUE">Vencidos</option>
+                </select>
+            </div>
+
+            <div class="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-black text-white text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="px-4 py-3">Cliente</th>
+                                <th class="px-4 py-3">Equipo / Marca</th>
+                                <th class="px-4 py-3">Serie</th>
+                                <th class="px-4 py-3">Último Mant.</th>
+                                <th class="px-4 py-3">Próximo Mant.</th>
+                                <th class="px-4 py-3">Estado</th>
+                                <th class="px-4 py-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="equipmentsTableBody" class="divide-y divide-zinc-200"></tbody>
+                    </table>
+                </div>
+                <div id="emptyEquipmentsState" class="hidden p-10 text-center text-zinc-500">
+                    <p class="font-semibold text-zinc-700">No hay equipos registrados todavía.</p>
+                    <p class="text-xs mt-1">Haz clic en <strong>Nuevo Equipo</strong> para comenzar.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: HISTORIAL -->
+        <section id="viewHistory" class="hidden space-y-4">
+            <div class="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-black text-white flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider">Historial de Mantenimientos</h2>
+                    <span id="historyCount" class="text-xs bg-red-600 px-2 py-0.5 rounded-full font-semibold">0 registros</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-zinc-900 text-zinc-200 text-xs uppercase">
+                            <tr>
+                                <th class="px-4 py-3">Fecha</th>
+                                <th class="px-4 py-3">Equipo / Cliente</th>
+                                <th class="px-4 py-3">Serie</th>
+                                <th class="px-4 py-3">Tipo</th>
+                                <th class="px-4 py-3">Técnico</th>
+                                <th class="px-4 py-3">Costo</th>
+                                <th class="px-4 py-3">Notas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-zinc-200"></tbody>
+                    </table>
+                </div>
+                <div id="emptyHistoryState" class="hidden p-10 text-center text-zinc-500 text-sm">
+                    Aún no se han registrado mantenimientos en el historial.
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: HOJA EXCEL -->
+        <section id="viewExcel" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                <aside class="bg-white rounded-xl border border-zinc-200 shadow-sm p-3 space-y-2 lg:col-span-1">
+                    <h3 class="text-xs font-bold uppercase text-zinc-500 px-2">Equipos</h3>
+                    <div id="excelSidebarList" class="space-y-1 max-h-[520px] overflow-y-auto"></div>
+                </aside>
+                <div id="excelWorkspace" class="bg-white rounded-xl border border-zinc-200 shadow-sm p-4 lg:col-span-3">
+                    <p class="text-sm text-zinc-500 text-center py-10">Selecciona un equipo de la lista para editar su hoja.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: HOJA DE GARANTÍA -->
+        <section id="viewWarranty" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <label class="text-xs font-semibold text-zinc-600">Cargar equipo registrado:</label>
+                    <select id="warEquipmentSelect" onchange="fillWarrantyFromRegistered()" class="px-3 py-1.5 text-xs border border-zinc-300 rounded-lg bg-white">
+                        <option value="">-- Seleccionar equipo --</option>
+                    </select>
+                </div>
+                <button type="button" onclick="printDocument('warranty')" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow transition">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Imprimir / Guardar PDF</span>
+                </button>
+            </div>
+
+            <div class="print-container bg-white rounded-2xl border-2 border-black shadow-md max-w-4xl mx-auto overflow-hidden">
+                <!-- Encabezado Garantía -->
+                <div class="bg-black text-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-b-4 border-red-600">
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 rounded-full bg-zinc-900 border-2 border-red-600 overflow-hidden flex items-center justify-center shrink-0">
+                            <img src="image_fdb819.jpg" alt="MVP" class="company-logo-img w-full h-full object-cover"
+                                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <span style="display:none;" class="company-logo-fallback w-full h-full items-center justify-center text-sm font-extrabold text-white bg-black">MVP</span>
+                        </div>
+                        <div class="space-y-1">
+                            <input id="warCompanyName" oninput="saveWarrantyDraft()" value="M.V.P MAINTENANCE HN"
+                                class="bg-transparent text-xl font-extrabold tracking-tight text-white border-b border-transparent focus:border-red-500 focus:outline-none w-full" />
+                            <input id="warCompanyInfo" oninput="saveWarrantyDraft()" value="Store & Service Center • San Pedro Sula, Honduras"
+                                class="bg-transparent text-xs text-zinc-300 border-b border-transparent focus:border-red-500 focus:outline-none w-full" />
+                        </div>
+                    </div>
+                    <div class="text-center sm:text-right">
+                        <span class="inline-block px-3 py-1 bg-red-600 text-white text-xs font-extrabold uppercase rounded-md tracking-wider">Certificado de Garantía</span>
+                        <p id="warExpiryLabel" class="text-xs text-zinc-300 mt-1.5 font-medium">Vigencia: 12 meses</p>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <!-- Datos del Cliente -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Nombre del Cliente</label>
+                            <input id="warClient" oninput="saveWarrantyDraft()" type="text" placeholder="Ej. Taller Automotriz López"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Teléfono</label>
+                            <input id="warPhone" oninput="saveWarrantyDraft()" type="text" placeholder="Ej. 9999-9999"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                        </div>
+                    </div>
+
+                    <!-- Datos del Equipo -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-4 space-y-4">
+                        <h3 class="text-xs font-extrabold uppercase text-red-600 tracking-wider border-b border-zinc-200 pb-2">Datos del Equipo</h3>
+                        <div class="no-print">
+                            <label class="block text-xs font-semibold text-zinc-600 mb-1">Seleccionar del Catálogo</label>
+                            <select id="warCatalogSelect" onchange="handleWarrantyCatalogChange()"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none">
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Tipo de Equipo</label>
+                                <input id="warType" oninput="saveWarrantyDraft()" type="text" placeholder="Ej. Escáner / Elevador"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Marca</label>
+                                <input id="warBrand" oninput="saveWarrantyDraft()" type="text" placeholder="Ej. Launch / Autel"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Modelo</label>
+                                <input id="warModel" oninput="saveWarrantyDraft()" type="text" placeholder="Ej. X-431 PRO"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Número de Serie</label>
+                                <input id="warSerial" oninput="saveWarrantyDraft()" type="text" placeholder="Ej. SN-001234"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Fecha de Compra</label>
+                                <input id="warPurchaseDate" oninput="updateWarrantyDates(); saveWarrantyDraft();" type="date"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Control de Mantenimientos de Garantía -->
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase text-zinc-800 tracking-wider mb-2">Calendario de Mantenimientos Preventivos</h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="border border-zinc-300 rounded-lg p-3 text-center">
+                                <p class="text-[11px] font-bold text-red-600 uppercase">1er Servicio (3m)</p>
+                                <input id="warDate1" oninput="saveWarrantyDraft()" type="date" class="mt-1 w-full text-xs text-center border border-zinc-200 rounded p-1" />
+                            </div>
+                            <div class="border border-zinc-300 rounded-lg p-3 text-center">
+                                <p class="text-[11px] font-bold text-red-600 uppercase">2do Servicio (6m)</p>
+                                <input id="warDate2" oninput="saveWarrantyDraft()" type="date" class="mt-1 w-full text-xs text-center border border-zinc-200 rounded p-1" />
+                            </div>
+                            <div class="border border-zinc-300 rounded-lg p-3 text-center">
+                                <p class="text-[11px] font-bold text-red-600 uppercase">3er Servicio (9m)</p>
+                                <input id="warDate3" oninput="saveWarrantyDraft()" type="date" class="mt-1 w-full text-xs text-center border border-zinc-200 rounded p-1" />
+                            </div>
+                            <div class="border border-zinc-300 rounded-lg p-3 text-center">
+                                <p class="text-[11px] font-bold text-red-600 uppercase">4to Servicio (12m)</p>
+                                <input id="warDate4" oninput="saveWarrantyDraft()" type="date" class="mt-1 w-full text-xs text-center border border-zinc-200 rounded p-1" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Términos -->
+                    <div class="text-[11px] text-zinc-600 bg-zinc-50 border-l-4 border-red-600 p-3 rounded-r-lg leading-relaxed">
+                        <strong>Condiciones:</strong> Esta garantía cubre defectos de fabricación durante 12 meses a partir de la fecha de compra. No aplica por mal uso, golpes, variaciones de voltaje o intervención por personal no autorizado.
+                    </div>
+
+                    <!-- Firmas -->
+                    <div class="grid grid-cols-2 gap-8 pt-8 print-break-inside-avoid">
+                        <div class="border-t border-black pt-2 text-center text-xs font-semibold text-zinc-700">Firma Autorizada M.V.P</div>
+                        <div class="border-t border-black pt-2 text-center text-xs font-semibold text-zinc-700">Firma del Cliente</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: ORDEN DE TRABAJO -->
+        <section id="viewWorkorder" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <label class="text-xs font-semibold text-zinc-600">Cargar equipo registrado:</label>
+                    <select id="woEquipmentSelect" onchange="fillWorkOrderFromRegistered()" class="px-3 py-1.5 text-xs border border-zinc-300 rounded-lg bg-white">
+                        <option value="">-- Seleccionar equipo --</option>
+                    </select>
+                </div>
+                <button type="button" onclick="printDocument('workorder')" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg shadow transition">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Imprimir / Guardar PDF</span>
+                </button>
+            </div>
+
+            <div class="print-container bg-white rounded-2xl border-2 border-black shadow-md max-w-4xl mx-auto overflow-hidden">
+                <!-- Encabezado Orden -->
+                <div class="bg-black text-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-b-4 border-red-600">
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 rounded-full bg-zinc-900 border-2 border-red-600 overflow-hidden flex items-center justify-center shrink-0">
+                            <img src="image_fdb819.jpg" alt="MVP" class="company-logo-img w-full h-full object-cover"
+                                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <span style="display:none;" class="company-logo-fallback w-full h-full items-center justify-center text-sm font-extrabold text-white bg-black">MVP</span>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-extrabold tracking-tight">M.V.P <span class="text-red-500">MAINTENANCE HN</span></h2>
+                            <p class="text-xs text-zinc-300">Store &amp; Service Center • Orden de Servicio Técnico</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:items-end gap-1.5">
+                        <span class="inline-block px-3 py-1 bg-red-600 text-white text-xs font-extrabold uppercase rounded-md">Orden de Trabajo</span>
+                        <input id="woNumber" oninput="saveWorkOrderDraft()" type="text" value="OT-2026-001"
+                            class="bg-zinc-900 text-white text-xs font-bold px-2.5 py-1 rounded border border-zinc-700 text-center w-36 focus:outline-none focus:border-red-500" />
+                        <input id="woDate" oninput="saveWorkOrderDraft()" type="date"
+                            class="bg-zinc-900 text-zinc-200 text-xs px-2.5 py-1 rounded border border-zinc-700 w-36 focus:outline-none focus:border-red-500" />
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-5">
+                    <!-- Cliente y Técnico -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Cliente</label>
+                            <input id="woClient" oninput="saveWorkOrderDraft()" type="text" placeholder="Nombre del cliente"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Teléfono</label>
+                            <input id="woPhone" oninput="saveWorkOrderDraft()" type="text" placeholder="Teléfono de contacto"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Técnico Asignado</label>
+                            <input id="woTech" oninput="saveWorkOrderDraft()" type="text" placeholder="Nombre del técnico"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                        </div>
+                    </div>
+
+                    <!-- Datos del Equipo -->
+                    <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-4 space-y-3">
+                        <h3 class="text-xs font-extrabold uppercase text-red-600 tracking-wider border-b border-zinc-200 pb-2">Datos del Equipo</h3>
+                        <div class="no-print">
+                            <label class="block text-xs font-semibold text-zinc-600 mb-1">Seleccionar del Catálogo</label>
+                            <select id="woCatalogSelect" onchange="handleWorkOrderCatalogChange()"
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none">
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Tipo de Equipo</label>
+                                <input id="woType" oninput="saveWorkOrderDraft()" type="text" placeholder="Ej. Desmontadora"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Marca / Modelo</label>
+                                <input id="woBrand" oninput="saveWorkOrderDraft()" type="text" placeholder="Ej. Autel MS906"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-zinc-700 mb-1">Número de Serie</label>
+                                <input id="woSerial" oninput="saveWorkOrderDraft()" type="text" placeholder="Ej. SN-009876"
+                                    class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-zinc-700 mb-1">Accesorios Recibidos</label>
+                            <input id="woAccessories" oninput="saveWorkOrderDraft()" type="text" placeholder="Cables, conectores, maletín, manual..."
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                        </div>
+                    </div>
+
+                    <!-- Falla y Diagnóstico -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Falla Reportada</label>
+                            <textarea id="woIssue" oninput="saveWorkOrderDraft()" rows="4" placeholder="Describe el problema reportado por el cliente..."
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Diagnóstico / Trabajo Realizado</label>
+                            <textarea id="woDiagnosis" oninput="saveWorkOrderDraft()" rows="4" placeholder="Detalles del diagnóstico y reparación..."
+                                class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Evidencia Fotográfica (sin nombre de archivo) -->
+                    <div class="space-y-3 print-break-inside-avoid">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-extrabold uppercase text-zinc-800 tracking-wider">Evidencia Fotográfica</h3>
+                            <label class="no-print cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-black hover:bg-zinc-800 text-white rounded-lg transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                <span>Agregar Fotos</span>
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="handleWorkOrderPhotos(event)" />
+                            </label>
+                        </div>
+                        <div id="woPhotosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer discreto -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-zinc-400 no-print">
+        Tus datos se sincronizan automáticamente en la nube para que puedas usarlos desde cualquier dispositivo. Recuerda exportar a Excel periódicamente como respaldo.
+    </footer>
+
+    <!-- MODAL: Registrar / Editar Equipo -->
+    <div id="equipmentModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200">
+            <div class="bg-black text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-red-600">
+                <h3 id="equipmentModalTitle" class="text-sm font-bold uppercase tracking-wider">Registrar Nuevo Equipo</h3>
+                <button type="button" onclick="closeModal('equipmentModal')" class="text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEquipment(event)" class="p-5 space-y-4">
+                <input type="hidden" id="eqId" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Cliente *</label>
+                        <input id="eqClient" required type="text" placeholder="Nombre del cliente"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Teléfono</label>
+                        <input id="eqPhone" type="text" placeholder="Ej. 9999-9999"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1">Seleccionar del Catálogo (Opcional)</label>
+                    <select id="eqCatalogSelect" onchange="handleEquipmentCatalogChange()"
+                        class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none">
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Tipo de Equipo *</label>
+                        <input id="eqType" required type="text" placeholder="Ej. Elevador 2 Postes"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Marca y Modelo *</label>
+                        <input id="eqBrandModel" required type="text" placeholder="Ej. Launch TLT-240SC"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Número de Serie *</label>
+                        <input id="eqSerial" required type="text" placeholder="Ej. SN-12345"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Nivel de Uso</label>
+                        <select id="eqUsage" class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white focus:ring-2 focus:ring-red-600 focus:outline-none">
+                            <option value="Normal">Normal</option>
+                            <option value="Intensivo">Intensivo</option>
+                            <option value="Ligero">Ligero</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Frecuencia (meses)</label>
+                        <input id="eqInterval" type="number" min="1" max="36" value="3"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Último Mantenimiento</label>
+                        <input id="eqLastService" type="date"
+                            class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:outline-none" />
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200">
+                    <button type="button" onclick="closeModal('equipmentModal')" class="px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg">Guardar Equipo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Registrar Mantenimiento -->
+    <div id="serviceModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200">
+            <div class="bg-black text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-red-600">
+                <h3 class="text-sm font-bold uppercase tracking-wider">Registrar Mantenimiento</h3>
+                <button type="button" onclick="closeModal('serviceModal')" class="text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveServiceRecord(event)" class="p-5 space-y-3">
+                <input type="hidden" id="srvEquipmentId" />
+                <p id="srvEquipmentLabel" class="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200"></p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Fecha *</label>
+                        <input id="srvDate" required type="date" class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Tipo</label>
+                        <select id="srvType" class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg bg-white">
+                            <option value="Preventivo">Preventivo</option>
+                            <option value="Correctivo">Correctivo</option>
+                            <option value="Diagnóstico">Diagnóstico</option>
+                            <option value="Calibración">Calibración</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Técnico</label>
+                        <input id="srvTech" type="text" placeholder="Nombre" class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-700 mb-1">Costo (L)</label>
+                        <input id="srvCost" type="number" min="0" step="0.01" value="0" class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-700 mb-1">Notas</label>
+                    <textarea id="srvNotes" rows="3" placeholder="Detalles del servicio..." class="w-full px-3 py-2 text-sm border border-zinc-300 rounded-lg"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200">
+                    <button type="button" onclick="closeModal('serviceModal')" class="px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirmar Eliminación -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4 border border-zinc-200">
+            <h3 class="text-base font-bold text-zinc-900">¿Eliminar equipo?</h3>
+            <p id="deleteModalText" class="text-sm text-zinc-600"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('deleteModal')" class="px-4 py-2 text-xs font-semibold text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg">Cancelar</button>
+                <button id="confirmDeleteBtn" type="button" class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-lg">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-white bg-black border-l-4 border-red-600 no-print"></div>
+
+    <!-- Sincronización en la Nube (Firebase Firestore) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mvp-maintenance-hn';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyCqOO3GuIlExHWENWct8hV2gMU-QK7M3RA",
+            authDomain: "mantenimiento-pro-fc670.firebaseapp.com",
+            databaseURL: "https://mantenimiento-pro-fc670-default-rtdb.firebaseio.com",
+            projectId: "mantenimiento-pro-fc670",
+            storageBucket: "mantenimiento-pro-fc670.firebasestorage.app",
+            messagingSenderId: "1077997914458",
+            appId: "1:1077997914458:web:bb8eebd9bab44423444b63",
+            measurementId: "G-8YRMJX2ZK9"
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let cloudReady = false;
+
+        async function initCloudSync() {
+            if (!firebaseConfig) {
+                if (typeof window.markAutosaved === 'function') window.markAutosaved('Modo local');
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                cloudReady = Boolean(currentUser);
+                if (!cloudReady) return;
+
+                const eqCol = collection(db, 'artifacts', appId, 'public', 'data', 'equipments');
+                const histCol = collection(db, 'artifacts', appId, 'public', 'data', 'history');
+                const draftsCol = collection(db, 'artifacts', appId, 'public', 'data', 'drafts');
+
+                onSnapshot(eqCol, (snap) => {
+                    const cloudEq = [];
+                    snap.forEach(d => cloudEq.push(d.data()));
+                    cloudEq.sort((a, b) => (b.id || '').localeCompare(a.id || ''));
+                    if (typeof window.applyCloudEquipments === 'function') window.applyCloudEquipments(cloudEq);
+                }, (err) => console.error('Error sincronizando equipos:', err));
+
+                onSnapshot(histCol, (snap) => {
+                    const cloudHist = [];
+                    snap.forEach(d => cloudHist.push(d.data()));
+                    cloudHist.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                    if (typeof window.applyCloudHistory === 'function') window.applyCloudHistory(cloudHist);
+                }, (err) => console.error('Error sincronizando historial:', err));
+
+                onSnapshot(draftsCol, (snap) => {
+                    snap.forEach(d => {
+                        if (d.id === 'warranty' && typeof window.applyCloudWarrantyDraft === 'function') {
+                            window.applyCloudWarrantyDraft(d.data());
+                        }
+                        if (d.id === 'workorder' && typeof window.applyCloudWorkOrderDraft === 'function') {
+                            window.applyCloudWorkOrderDraft(d.data());
+                        }
+                    });
+                }, (err) => console.error('Error sincronizando borradores:', err));
+
+                if (typeof window.markAutosaved === 'function') window.markAutosaved('Nube activa');
+            } catch (e) {
+                console.error('Error iniciando sincronización:', e);
+                if (typeof window.markAutosaved === 'function') window.markAutosaved('Sin conexión');
+            }
+        }
+
+        window.cloudSync = {
+            isReady: () => cloudReady && Boolean(currentUser),
+            saveEquipment: async (eq) => {
+                if (!cloudReady || !currentUser || !eq?.id) return;
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'equipments', eq.id), eq);
+                    if (typeof window.markAutosaved === 'function') window.markAutosaved('Guardado en nube');
+                } catch (e) { console.error(e); }
+            },
+            deleteEquipment: async (eqId) => {
+                if (!cloudReady || !currentUser || !eqId) return;
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'equipments', eqId));
+                    if (typeof window.markAutosaved === 'function') window.markAutosaved('Guardado en nube');
+                } catch (e) { console.error(e); }
+            },
+            saveHistoryRecord: async (rec) => {
+                if (!cloudReady || !currentUser || !rec?.id) return;
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'history', rec.id), rec);
+                    if (typeof window.markAutosaved === 'function') window.markAutosaved('Guardado en nube');
+                } catch (e) { console.error(e); }
+            },
+            saveDraft: async (name, data) => {
+                if (!cloudReady || !currentUser) return;
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'drafts', name), data);
+                    if (typeof window.markAutosaved === 'function') window.markAutosaved('Guardado en nube');
+                } catch (e) { console.error(e); }
+            }
+        };
+
+        initCloudSync();
+    </script>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        // =========================================================
+        // CATÁLOGO Y CONSTANTES
+        // =========================================================
+        const STORAGE_KEY_EQ = 'mantepro_equipments_v1';
+        const STORAGE_KEY_HIST = 'mantepro_history_v1';
+        const STORAGE_KEY_LOGO = 'mvp_company_logo_v1';
+        const STORAGE_KEY_WARRANTY_DRAFT = 'mvp_warranty_draft_v1';
+        const STORAGE_KEY_WO_DRAFT = 'mvp_workorder_draft_v1';
+
+        const EQUIPMENT_CATALOG = [
+            // Hidrolavadoras
+            { type: 'Hidrolavadora Uso Doméstico', brand: 'AR Blue Clean', model: 'XWM2300 (110V 2300 PSI 1.3 GPM)' },
+            { type: 'Hidrolavadora Profesional', brand: 'Kärcher', model: 'HD585 (110V 1650 PSI #1825)' },
+            { type: 'Hidrolimpiadora Industrial', brand: 'Kärcher', model: 'HD 6/15-4 M (220V 2200 PSI)' },
+            { type: 'Hidrolavadora a Gasolina', brand: 'BE', model: 'BC3475PX (7 HP 3400 PSI)' },
+            // Aspiradoras
+            { type: 'Aspiradora Industrial Seco & Húmedo', brand: 'Hard Master', model: 'LC-20N (20L 1000W 110V #1394)' },
+            { type: 'Aspiradora Industrial Seco & Húmedo', brand: 'Hard Master', model: 'LC-40 (40L 1500W 110V #1392)' },
+            { type: 'Aspiradora Industrial Seco & Húmedo', brand: 'Hard Master', model: 'LC-602S (60L 2000W 110V #1391)' },
+            { type: 'Aspiradora Industrial Seco & Húmedo', brand: 'Kärcher', model: 'NT 30/1 (30L 1500W 110V #2053)' },
+            // Shampuseadoras / Lava Aspiradoras
+            { type: 'Lava Aspiradora Semi Profesional', brand: 'Kärcher', model: 'Puzzi 4/20 Classic (40L 1700W 110V #1798)' },
+            { type: 'Shampuseadora Industrial', brand: 'Hard Master', model: 'LC-20SC (20L 1034W 110V #1231)' },
+            { type: 'Shampuseadora Industrial con Vapor', brand: 'Hard Master', model: 'LC-40ZQ (40L 1500W 110V #1113)' },
+            { type: 'Shampuseadora Industrial con Cepillo Eléctrico', brand: 'Hard Master', model: 'LC-602SF (60L 2x1034W 110V #2048)' },
+            { type: 'Shampuseadora Industrial con Cepillo Eléctrico', brand: 'Hard Master', model: 'SC730SF (16L 1079W 110V #1393)' },
+            // Máquinas de Vapor
+            { type: 'Máquina de Vapor Industrial', brand: 'Poseidon', model: 'S4 (220V 10 Bares 6000W #1037)' },
+            { type: 'Máquina de Vapor Profesional', brand: 'Poseidon', model: 'HC-3000A (110V 5 Bares 3000W #1608)' },
+            { type: 'Máquina de Vapor Semiprofesional', brand: 'Poseidon', model: 'HC-2000A (110V 4 Bares 2000W #1003)' },
+            { type: 'Vaporizadora', brand: 'Kärcher', model: 'SC2 EasyFix (4.5 Bares 1500W)' },
+            // Compresores, Herramientas y Secado
+            { type: 'Compresor de Aire', brand: 'Campbell Hausfeld', model: 'John Campbell 50L 2HP 120V (#1805)' },
+            { type: 'Taladro Inalámbrico', brand: 'Einhell', model: 'TC-CD 18/35 Li 20V (#1802)' },
+            { type: 'Ventilador Tipo Blower Secado', brand: 'AR', model: 'AR110003 (1/4 HP 1000W 760 CFM #1274)' },
+            // Pulidoras y Lanza Espuma
+            { type: 'Pulidora Doble Acción 6"', brand: 'Poseidon', model: 'CL21 (1350W 110V #1403)' },
+            { type: 'Pulidora Profesional Rotativa 6"', brand: 'Poseidon', model: 'CL-GR625R1 (1100W 110V #1548)' },
+            { type: 'Pulidora Rotativa 3"', brand: 'Poseidon', model: 'M75D-L 75DL (870W 110V #1402)' },
+            { type: 'Pulidora Doble Acción 3"', brand: 'Poseidon', model: 'CL12-3 (810W 110V #1549)' },
+            { type: 'Tanque Lanza Espuma', brand: 'Poseidon', model: '80 Litros Neumático Inoxidable' }
+        ];
+
+        const WARRANTY_FIELD_IDS = ['warCompanyName', 'warCompanyInfo', 'warClient', 'warPhone', 'warType', 'warBrand', 'warModel', 'warSerial', 'warPurchaseDate', 'warDate1', 'warDate2', 'warDate3', 'warDate4'];
+        const WO_FIELD_IDS = ['woNumber', 'woDate', 'woClient', 'woPhone', 'woTech', 'woType', 'woBrand', 'woSerial', 'woAccessories', 'woIssue', 'woDiagnosis'];
+
+        let equipments = [];
+        let historyRecords = [];
+        let woPhotos = [];
+        let selectedExcelEqId = null;
+        let companyLogoSrc = 'image_fdb819.jpg';
+        let pendingDeleteId = null;
+
+        try {
+            const savedEq = localStorage.getItem(STORAGE_KEY_EQ);
+            const savedHist = localStorage.getItem(STORAGE_KEY_HIST);
+            const savedLogo = localStorage.getItem(STORAGE_KEY_LOGO);
+            if (savedEq) equipments = JSON.parse(savedEq);
+            if (savedHist) historyRecords = JSON.parse(savedHist);
+            if (savedLogo) companyLogoSrc = savedLogo;
+        } catch (e) {}
+
+        // =========================================================
+        // HELPERS DE INTERFAZ Y FECHAS
+        // =========================================================
+        function showToast(msg, type = 'ok') {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold text-white no-print ${type === 'error' ? 'bg-red-700' : 'bg-black border-l-4 border-red-600'}`;
+            t.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+        }
+
+        function markAutosaved(label = 'Autoguardado') {
+            const el = document.getElementById('autosaveText');
+            const dot = document.getElementById('autosaveDot');
+            if (!el) return;
+            const now = new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
+            el.textContent = `${label} ${now}`;
+            if (dot) {
+                dot.className = label.includes('Sin conexión')
+                    ? 'w-2 h-2 rounded-full bg-rose-500'
+                    : 'w-2 h-2 rounded-full bg-emerald-500';
+            }
+        }
+        window.markAutosaved = markAutosaved;
+
+        function addMonths(dateStr, months) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr + 'T12:00:00');
+            if (isNaN(d)) return '';
+            d.setMonth(d.getMonth() + Number(months || 0));
+            return d.toISOString().split('T')[0];
+        }
+
+        function formatDateDisplay(dateStr) {
+            if (!dateStr) return 'Sin fecha';
+            const d = new Date(dateStr + 'T12:00:00');
+            if (isNaN(d)) return dateStr;
+            return d.toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function getEquipmentStatus(eq) {
+            if (!eq.lastServiceDate) return { code: 'OVERDUE', label: 'Pendiente', nextDate: '', cls: 'bg-red-100 text-red-700 border-red-200' };
+            const nextDate = addMonths(eq.lastServiceDate, eq.intervalMonths || 3);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const next = new Date(nextDate + 'T12:00:00');
+            const diffDays = Math.ceil((next - today) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) return { code: 'OVERDUE', label: `Vencido (${Math.abs(diffDays)}d)`, nextDate, cls: 'bg-red-100 text-red-700 border-red-200' };
+            if (diffDays <= 15) return { code: 'SOON', label: `En ${diffDays} días`, nextDate, cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+            return { code: 'OK', label: 'Al día', nextDate, cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+        }
+
+        function applyCompanyLogo(src) {
+            companyLogoSrc = src || 'image_fdb819.jpg';
+            const headerImg = document.getElementById('headerLogoImg');
+            const headerFb = document.getElementById('headerLogoFallback');
+            if (headerImg) {
+                headerImg.style.display = 'block';
+                headerImg.src = companyLogoSrc;
+                if (headerFb) headerFb.style.display = 'none';
+            }
+            document.querySelectorAll('.company-logo-img').forEach(img => {
+                img.style.display = 'block';
+                img.src = companyLogoSrc;
+                if (img.nextElementSibling) img.nextElementSibling.style.display = 'none';
+            });
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                applyCompanyLogo(reader.result);
+                try { localStorage.setItem(STORAGE_KEY_LOGO, reader.result); } catch (err) {}
+                showToast('Logo actualizado en todo el sistema.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // =========================================================
+        // CATÁLOGOS
+        // =========================================================
+        function populateCatalogSelect(selectId) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            sel.innerHTML = `<option value="">-- Seleccionar del catálogo --</option>` +
+                EQUIPMENT_CATALOG.map((item, idx) => `<option value="${idx}">${item.type} — ${item.brand} ${item.model}</option>`).join('') +
+                `<option value="OTHER">Otro (Ingresar manualmente)</option>`;
+        }
+
+        function handleEquipmentCatalogChange() {
+            const val = document.getElementById('eqCatalogSelect')?.value;
+            if (val === '' || val === 'OTHER') return;
+            const item = EQUIPMENT_CATALOG[Number(val)];
+            if (!item) return;
+            document.getElementById('eqType').value = item.type;
+            document.getElementById('eqBrandModel').value = `${item.brand} ${item.model}`;
+        }
+
+        function handleWarrantyCatalogChange() {
+            const val = document.getElementById('warCatalogSelect')?.value;
+            if (val === '' || val === 'OTHER') return;
+            const item = EQUIPMENT_CATALOG[Number(val)];
+            if (!item) return;
+            document.getElementById('warType').value = item.type;
+            document.getElementById('warBrand').value = item.brand;
+            document.getElementById('warModel').value = item.model;
+            saveWarrantyDraft();
+        }
+
+        function handleWorkOrderCatalogChange() {
+            const val = document.getElementById('woCatalogSelect')?.value;
+            if (val === '' || val === 'OTHER') return;
+            const item = EQUIPMENT_CATALOG[Number(val)];
+            if (!item) return;
+            document.getElementById('woType').value = item.type;
+            document.getElementById('woBrand').value = `${item.brand} ${item.model}`;
+            saveWorkOrderDraft();
+        }
+
+        // =========================================================
+        // PERSISTENCIA LOCAL Y NUBE
+        // =========================================================
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_EQ, JSON.stringify(equipments));
+                localStorage.setItem(STORAGE_KEY_HIST, JSON.stringify(historyRecords));
+                markAutosaved('Autoguardado');
+            } catch (e) {
+                showToast('No se pudieron guardar los datos localmente.', 'error');
+            }
+        }
+
+        window.applyCloudEquipments = function(cloudList) {
+            equipments = Array.isArray(cloudList) ? cloudList : [];
+            if (typeof renderEquipments === 'function') renderEquipments();
+            if (typeof updateKPIs === 'function') updateKPIs();
+            if (typeof populateWarrantySelect === 'function') populateWarrantySelect();
+            if (typeof populateWorkOrderSelect === 'function') populateWorkOrderSelect();
+            const excelView = document.getElementById('viewExcel');
+            if (excelView && !excelView.classList.contains('hidden')) {
+                if (typeof renderExcelSidebar === 'function') renderExcelSidebar();
+                if (typeof renderExcelWorkspace === 'function') renderExcelWorkspace();
+            }
+        };
+
+        window.applyCloudHistory = function(cloudList) {
+            historyRecords = Array.isArray(cloudList) ? cloudList : [];
+            if (typeof renderHistory === 'function') renderHistory();
+            if (typeof updateKPIs === 'function') updateKPIs();
+            const excelView = document.getElementById('viewExcel');
+            if (excelView && !excelView.classList.contains('hidden')) {
+                if (typeof renderExcelWorkspace === 'function') renderExcelWorkspace();
+            }
+        };
+
+        window.applyCloudWarrantyDraft = function(draft) {
+            if (!draft) return;
+            WARRANTY_FIELD_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && draft[id] !== undefined && document.activeElement !== el) {
+                    el.value = draft[id];
+                }
+            });
+            updateWarrantyDates();
+        };
+
+        window.applyCloudWorkOrderDraft = function(draft) {
+            if (!draft) return;
+            WO_FIELD_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && draft[id] !== undefined && document.activeElement !== el) {
+                    el.value = draft[id];
+                }
+            });
+            if (Array.isArray(draft.photos)) {
+                woPhotos = draft.photos;
+                renderWorkOrderPhotos();
+            }
+        };
+
+        // =========================================================
+        // NAVEGACIÓN Y MODALES
+        // =========================================================
+        function switchTab(tab) {
+            const views = {
+                equipments: ['viewEquipments', 'tabEquipments'],
+                history: ['viewHistory', 'tabHistory'],
+                excel: ['viewExcel', 'tabExcel'],
+                warranty: ['viewWarranty', 'tabWarranty'],
+                workorder: ['viewWorkorder', 'tabWorkorder']
+            };
+            Object.entries(views).forEach(([key, [viewId, tabId]]) => {
+                document.getElementById(viewId)?.classList.toggle('hidden', key !== tab);
+                const btn = document.getElementById(tabId);
+                if (btn) {
+                    btn.className = key === tab
+                        ? 'tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-red-600 text-white whitespace-nowrap transition'
+                        : 'tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap transition';
+                }
+            });
+            document.getElementById('kpiSection')?.classList.toggle('hidden', tab === 'warranty' || tab === 'workorder');
+            if (tab === 'excel') { renderExcelSidebar(); renderExcelWorkspace(); }
+            if (tab === 'history') renderHistory();
+            if (tab === 'warranty') populateWarrantySelect();
+            if (tab === 'workorder') populateWorkOrderSelect();
+        }
+
+        function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+        // =========================================================
+        // RENDER: KPIS, EQUIPOS E HISTORIAL
+        // =========================================================
+        function updateKPIs() {
+            let ok = 0, soon = 0, overdue = 0;
+            equipments.forEach(eq => {
+                const st = getEquipmentStatus(eq).code;
+                if (st === 'OK') ok++;
+                else if (st === 'SOON') soon++;
+                else overdue++;
+            });
+            document.getElementById('kpiTotal').textContent = equipments.length;
+            document.getElementById('kpiOk').textContent = ok;
+            document.getElementById('kpiSoon').textContent = soon;
+            document.getElementById('kpiOverdue').textContent = overdue;
+        }
+
+        function renderEquipments() {
+            const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const f = document.getElementById('statusFilter')?.value || 'ALL';
+            const tbody = document.getElementById('equipmentsTableBody');
+            const empty = document.getElementById('emptyEquipmentsState');
+            if (!tbody) return;
+
+            const filtered = equipments.filter(eq => {
+                const matchText = `${eq.client} ${eq.type} ${eq.brandModel} ${eq.serial}`.toLowerCase().includes(q);
+                const matchStatus = f === 'ALL' || getEquipmentStatus(eq).code === f;
+                return matchText && matchStatus;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty?.classList.remove('hidden');
+            } else {
+                empty?.classList.add('hidden');
+                tbody.innerHTML = filtered.map(eq => {
+                    const st = getEquipmentStatus(eq);
+                    return `
+                        <tr class="hover:bg-zinc-50 transition">
+                            <td class="px-4 py-3">
+                                <div class="font-semibold text-zinc-900">${eq.client}</div>
+                                <div class="text-xs text-zinc-500">${eq.phone || ''}</div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="font-medium text-zinc-800">${eq.type}</div>
+                                <div class="text-xs text-zinc-500">${eq.brandModel || ''}</div>
+                            </td>
+                            <td class="px-4 py-3 font-mono text-xs">${eq.serial}</td>
+                            <td class="px-4 py-3 text-xs">${formatDateDisplay(eq.lastServiceDate)}</td>
+                            <td class="px-4 py-3 text-xs font-semibold">${formatDateDisplay(st.nextDate)}</td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex px-2 py-0.5 text-[11px] font-bold rounded-full border ${st.cls}">${st.label}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                                <button type="button" onclick="openServiceModal('${eq.id}')" title="Registrar mantenimiento" class="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg"><i data-lucide="wrench" class="w-4 h-4"></i></button>
+                                <button type="button" onclick="openEquipmentModal('${eq.id}')" title="Editar" class="p-1.5 text-zinc-700 hover:bg-zinc-100 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                <button type="button" onclick="openDeleteModal('${eq.id}')" title="Eliminar" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </td>
+                        </tr>`;
+                }).join('');
+            }
+            updateKPIs();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('historyTableBody');
+            const empty = document.getElementById('emptyHistoryState');
+            const count = document.getElementById('historyCount');
+            if (count) count.textContent = `${historyRecords.length} registros`;
+            if (!tbody) return;
+            if (historyRecords.length === 0) {
+                tbody.innerHTML = '';
+                empty?.classList.remove('hidden');
+                return;
+            }
+            empty?.classList.add('hidden');
+            tbody.innerHTML = historyRecords.map(r => `
+                <tr class="hover:bg-zinc-50">
+                    <td class="px-4 py-3 text-xs font-semibold">${formatDateDisplay(r.date)}</td>
+                    <td class="px-4 py-3 text-xs">${r.equipmentLabel || ''}</td>
+                    <td class="px-4 py-3 text-xs font-mono">${r.serial || ''}</td>
+                    <td class="px-4 py-3 text-xs"><span class="px-2 py-0.5 bg-zinc-100 rounded font-semibold">${r.type || ''}</span></td>
+                    <td class="px-4 py-3 text-xs">${r.tech || '-'}</td>
+                    <td class="px-4 py-3 text-xs font-semibold">L ${Number(r.cost || 0).toFixed(2)}</td>
+                    <td class="px-4 py-3 text-xs text-zinc-600">${r.notes || ''}</td>
+                </tr>`).join('');
+        }
+
+        // =========================================================
+        // CRUD EQUIPOS Y MANTENIMIENTOS
+        // =========================================================
+        function openEquipmentModal(eqId = null) {
+            populateCatalogSelect('eqCatalogSelect');
+            const title = document.getElementById('equipmentModalTitle');
+            if (eqId) {
+                const eq = equipments.find(i => i.id === eqId);
+                if (!eq) return;
+                title.textContent = 'Editar Equipo';
+                document.getElementById('eqId').value = eq.id;
+                document.getElementById('eqClient').value = eq.client || '';
+                document.getElementById('eqPhone').value = eq.phone || '';
+                document.getElementById('eqType').value = eq.type || '';
+                document.getElementById('eqBrandModel').value = eq.brandModel || '';
+                document.getElementById('eqSerial').value = eq.serial || '';
+                document.getElementById('eqUsage').value = eq.usage || 'Normal';
+                document.getElementById('eqInterval').value = eq.intervalMonths || 3;
+                document.getElementById('eqLastService').value = eq.lastServiceDate || '';
+            } else {
+                title.textContent = 'Registrar Nuevo Equipo';
+                document.getElementById('eqId').value = '';
+                document.getElementById('eqClient').value = '';
+                document.getElementById('eqPhone').value = '';
+                document.getElementById('eqCatalogSelect').value = '';
+                document.getElementById('eqType').value = '';
+                document.getElementById('eqBrandModel').value = '';
+                document.getElementById('eqSerial').value = '';
+                document.getElementById('eqUsage').value = 'Normal';
+                document.getElementById('eqInterval').value = 3;
+                document.getElementById('eqLastService').value = new Date().toISOString().split('T')[0];
+            }
+            openModal('equipmentModal');
+        }
+
+        function saveEquipment(e) {
+            e.preventDefault();
+            const idInput = document.getElementById('eqId')?.value;
+            const payload = {
+                id: idInput || `eq-${Date.now()}`,
+                client: document.getElementById('eqClient').value.trim(),
+                phone: document.getElementById('eqPhone').value.trim(),
+                type: document.getElementById('eqType').value.trim(),
+                brandModel: document.getElementById('eqBrandModel').value.trim(),
+                serial: document.getElementById('eqSerial').value.trim(),
+                usage: document.getElementById('eqUsage').value,
+                intervalMonths: Number(document.getElementById('eqInterval').value) || 3,
+                lastServiceDate: document.getElementById('eqLastService').value
+            };
+            const idx = equipments.findIndex(i => i.id === payload.id);
+            if (idx >= 0) equipments[idx] = payload;
+            else equipments.unshift(payload);
+
+            saveData();
+            if (window.cloudSync?.isReady()) window.cloudSync.saveEquipment(payload);
+            closeModal('equipmentModal');
+            renderEquipments();
+            showToast('Equipo guardado correctamente.');
+        }
+
+        function openServiceModal(eqId) {
+            const eq = equipments.find(i => i.id === eqId);
+            if (!eq) return;
+            document.getElementById('srvEquipmentId').value = eq.id;
+            document.getElementById('srvEquipmentLabel').textContent = `${eq.type} (${eq.serial}) — ${eq.client}`;
+            document.getElementById('srvDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('srvType').value = 'Preventivo';
+            document.getElementById('srvTech').value = '';
+            document.getElementById('srvCost').value = '0';
+            document.getElementById('srvNotes').value = '';
+            openModal('serviceModal');
+        }
+
+        function saveServiceRecord(e) {
+            e.preventDefault();
+            const eqId = document.getElementById('srvEquipmentId').value;
+            const eq = equipments.find(i => i.id === eqId);
+            if (!eq) return;
+            const srvDate = document.getElementById('srvDate').value;
+            const srvRecord = {
+                id: `srv-${Date.now()}`,
+                equipmentId: eq.id,
+                serial: eq.serial,
+                equipmentLabel: `${eq.type} - ${eq.client}`,
+                date: srvDate,
+                type: document.getElementById('srvType').value,
+                tech: document.getElementById('srvTech').value.trim(),
+                cost: Number(document.getElementById('srvCost').value) || 0,
+                notes: document.getElementById('srvNotes').value.trim()
+            };
+            historyRecords.unshift(srvRecord);
+            if (!eq.lastServiceDate || srvDate >= eq.lastServiceDate) eq.lastServiceDate = srvDate;
+            saveData();
+            if (window.cloudSync?.isReady()) {
+                window.cloudSync.saveHistoryRecord(srvRecord);
+                window.cloudSync.saveEquipment(eq);
+            }
+            closeModal('serviceModal');
+            renderEquipments();
+            showToast('Mantenimiento registrado.');
+        }
+
+        function openDeleteModal(eqId) {
+            const eq = equipments.find(i => i.id === eqId);
+            if (!eq) return;
+            pendingDeleteId = eqId;
+            document.getElementById('deleteModalText').textContent = `Se eliminará ${eq.type} (${eq.serial}) de ${eq.client}.`;
+            document.getElementById('confirmDeleteBtn').onclick = () => {
+                equipments = equipments.filter(i => i.id !== pendingDeleteId);
+                saveData();
+                if (window.cloudSync?.isReady()) window.cloudSync.deleteEquipment(pendingDeleteId);
+                closeModal('deleteModal');
+                renderEquipments();
+                showToast('Equipo eliminado.');
+            };
+            openModal('deleteModal');
+        }
+
+        // =========================================================
+        // HOJA EXCEL
+        // =========================================================
+        function renderExcelSidebar() {
+            const list = document.getElementById('excelSidebarList');
+            if (!list) return;
+            if (equipments.length === 0) {
+                list.innerHTML = `<p class="text-xs text-zinc-400 p-2">Sin equipos registrados.</p>`;
+                return;
+            }
+            if (!selectedExcelEqId || !equipments.some(e => e.id === selectedExcelEqId)) {
+                selectedExcelEqId = equipments[0].id;
+            }
+            list.innerHTML = equipments.map(eq => `
+                <button type="button" onclick="selectedExcelEqId='${eq.id}'; renderExcelSidebar(); renderExcelWorkspace();"
+                    class="w-full text-left px-3 py-2 rounded-lg text-xs transition ${selectedExcelEqId === eq.id ? 'bg-black text-white font-semibold' : 'hover:bg-zinc-100 text-zinc-700'}">
+                    <div class="truncate">${eq.client}</div>
+                    <div class="truncate opacity-75 text-[10px]">${eq.type} • ${eq.serial}</div>
+                </button>`).join('');
+        }
+
+        function renderExcelWorkspace() {
+            const ws = document.getElementById('excelWorkspace');
+            if (!ws) return;
+            const eq = equipments.find(e => e.id === selectedExcelEqId);
+            if (!eq) {
+                ws.innerHTML = `<p class="text-sm text-zinc-500 text-center py-10">Selecciona un equipo de la lista.</p>`;
+                return;
+            }
+            const rows = historyRecords.filter(r => r.equipmentId === eq.id);
+            ws.innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-50 p-3 rounded-xl border border-zinc-200">
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-zinc-500">Cliente</label>
+                            <input value="${eq.client}" onchange="updateEquipmentInline('${eq.id}','client',this.value)" class="w-full mt-1 px-2 py-1 text-xs border rounded bg-white" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-zinc-500">Tipo</label>
+                            <input value="${eq.type}" onchange="updateEquipmentInline('${eq.id}','type',this.value)" class="w-full mt-1 px-2 py-1 text-xs border rounded bg-white" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold uppercase text-zinc-500">Serie</label>
+                            <input value="${eq.serial}" onchange="updateEquipmentInline('${eq.id}','serial',this.value)" class="w-full mt-1 px-2 py-1 text-xs border rounded bg-white font-mono" />
+                        </div>
+                    </div>
+                    <form onsubmit="addQuickMaintenanceRow(event,'${eq.id}')" class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end bg-zinc-900 p-3 rounded-xl">
+                        <div><label class="text-[10px] text-zinc-400 block">Fecha</label><input id="quickSrvDate" required type="date" value="${new Date().toISOString().split('T')[0]}" class="w-full text-xs p-1.5 rounded bg-white" /></div>
+                        <div><label class="text-[10px] text-zinc-400 block">Tipo</label><select id="quickSrvType" class="w-full text-xs p-1.5 rounded bg-white"><option>Preventivo</option><option>Correctivo</option></select></div>
+                        <div><label class="text-[10px] text-zinc-400 block">Técnico</label><input id="quickSrvTech" type="text" placeholder="Nombre" class="w-full text-xs p-1.5 rounded bg-white" /></div>
+                        <div><label class="text-[10px] text-zinc-400 block">Costo</label><input id="quickSrvCost" type="number" step="0.01" value="0" class="w-full text-xs p-1.5 rounded bg-white" /></div>
+                        <button type="submit" class="px-3 py-1.5 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded">+ Agregar</button>
+                        <div class="col-span-2 sm:col-span-5"><input id="quickSrvNotes" type="text" placeholder="Notas del servicio..." class="w-full text-xs p-1.5 rounded bg-white" /></div>
+                    </form>
+                    <div class="overflow-x-auto border rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-zinc-100 text-zinc-600 uppercase"><tr><th class="p-2">Fecha</th><th class="p-2">Tipo</th><th class="p-2">Técnico</th><th class="p-2">Costo</th><th class="p-2">Notas</th></tr></thead>
+                            <tbody class="divide-y">${rows.length ? rows.map(r => `<tr><td class="p-2 font-semibold">${formatDateDisplay(r.date)}</td><td class="p-2">${r.type}</td><td class="p-2">${r.tech||'-'}</td><td class="p-2">L ${Number(r.cost||0).toFixed(2)}</td><td class="p-2">${r.notes||''}</td></tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-zinc-400">Sin mantenimientos aún.</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        function updateEquipmentInline(eqId, field, value) {
+            const eq = equipments.find(i => i.id === eqId);
+            if (!eq) return;
+            eq[field] = value;
+            saveData();
+            if (window.cloudSync?.isReady()) window.cloudSync.saveEquipment(eq);
+            updateKPIs();
+            renderExcelSidebar();
+            renderExcelWorkspace();
+            showToast('Celda actualizada.');
+        }
+
+        function addQuickMaintenanceRow(e, eqId) {
+            e.preventDefault();
+            const eq = equipments.find(i => i.id === eqId);
+            if (!eq) return;
+            const srvDate = document.getElementById('quickSrvDate').value;
+            const rec = {
+                id: `srv-${Date.now()}`,
+                equipmentId: eq.id,
+                serial: eq.serial,
+                equipmentLabel: `${eq.type} - ${eq.client}`,
+                date: srvDate,
+                type: document.getElementById('quickSrvType').value,
+                tech: document.getElementById('quickSrvTech').value.trim(),
+                cost: Number(document.getElementById('quickSrvCost').value) || 0,
+                notes: document.getElementById('quickSrvNotes').value.trim()
+            };
+            historyRecords.unshift(rec);
+            if (!eq.lastServiceDate || srvDate >= eq.lastServiceDate) eq.lastServiceDate = srvDate;
+            saveData();
+            if (window.cloudSync?.isReady()) {
+                window.cloudSync.saveHistoryRecord(rec);
+                window.cloudSync.saveEquipment(eq);
+            }
+            updateKPIs();
+            renderExcelWorkspace();
+            showToast('Mantenimiento agregado.');
+        }
+
+        // =========================================================
+        // GARANTÍA Y ORDEN DE TRABAJO (BORRADORES, FOTOS Y PDF)
+        // =========================================================
+        function populateWarrantySelect() {
+            const sel = document.getElementById('warEquipmentSelect');
+            if (!sel) return;
+            sel.innerHTML = `<option value="">-- Seleccionar equipo --</option>` +
+                equipments.map(e => `<option value="${e.id}">${e.client} — ${e.type} (${e.serial})</option>`).join('');
+        }
+
+        function populateWorkOrderSelect() {
+            const sel = document.getElementById('woEquipmentSelect');
+            if (!sel) return;
+            sel.innerHTML = `<option value="">-- Seleccionar equipo --</option>` +
+                equipments.map(e => `<option value="${e.id}">${e.client} — ${e.type} (${e.serial})</option>`).join('');
+        }
+
+        function fillWarrantyFromRegistered() {
+            const eq = equipments.find(e => e.id === document.getElementById('warEquipmentSelect').value);
+            if (!eq) return;
+            document.getElementById('warClient').value = eq.client || '';
+            document.getElementById('warPhone').value = eq.phone || '';
+            document.getElementById('warType').value = eq.type || '';
+            document.getElementById('warBrand').value = eq.brandModel || '';
+            document.getElementById('warModel').value = '';
+            document.getElementById('warSerial').value = eq.serial || '';
+            saveWarrantyDraft();
+        }
+
+        function fillWorkOrderFromRegistered() {
+            const eq = equipments.find(e => e.id === document.getElementById('woEquipmentSelect').value);
+            if (!eq) return;
+            document.getElementById('woClient').value = eq.client || '';
+            document.getElementById('woPhone').value = eq.phone || '';
+            document.getElementById('woType').value = eq.type || '';
+            document.getElementById('woBrand').value = eq.brandModel || '';
+            document.getElementById('woSerial').value = eq.serial || '';
+            saveWorkOrderDraft();
+        }
+
+        function updateWarrantyDates() {
+            const p = document.getElementById('warPurchaseDate')?.value;
+            if (!p) return;
+            document.getElementById('warExpiryLabel').textContent = `Hasta el ${formatDateDisplay(addMonths(p, 12))}`;
+            document.getElementById('warDate1').value = addMonths(p, 3);
+            document.getElementById('warDate2').value = addMonths(p, 6);
+            document.getElementById('warDate3').value = addMonths(p, 9);
+            document.getElementById('warDate4').value = addMonths(p, 12);
+        }
+
+        function saveWarrantyDraft() {
+            const draft = {};
+            WARRANTY_FIELD_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) draft[id] = el.value;
+            });
+            try { localStorage.setItem(STORAGE_KEY_WARRANTY_DRAFT, JSON.stringify(draft)); markAutosaved('Autoguardado'); } catch (e) {}
+            if (window.cloudSync?.isReady()) window.cloudSync.saveDraft('warranty', draft);
+        }
+
+        function saveWorkOrderDraft() {
+            const draft = { photos: Array.isArray(woPhotos) ? woPhotos : [] };
+            WO_FIELD_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) draft[id] = el.value;
+            });
+            try {
+                localStorage.setItem(STORAGE_KEY_WO_DRAFT, JSON.stringify(draft));
+                markAutosaved('Autoguardado');
+            } catch (e) {
+                try {
+                    draft.photos = [];
+                    localStorage.setItem(STORAGE_KEY_WO_DRAFT, JSON.stringify(draft));
+                    markAutosaved('Texto guardado');
+                } catch (err) {}
+            }
+            if (window.cloudSync?.isReady()) {
+                const cloudDraft = Object.assign({}, draft);
+                if (JSON.stringify(cloudDraft).length > 900000) cloudDraft.photos = [];
+                window.cloudSync.saveDraft('workorder', cloudDraft);
+            }
+        }
+
+        function handleWorkOrderPhotos(e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    woPhotos.push({ id: `ph-${Date.now()}-${Math.random()}`, src: reader.result });
+                    renderWorkOrderPhotos();
+                    saveWorkOrderDraft();
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        }
+
+        function removeWorkOrderPhoto(id) {
+            woPhotos = woPhotos.filter(p => p.id !== id);
+            renderWorkOrderPhotos();
+            saveWorkOrderDraft();
+        }
+
+        function renderWorkOrderPhotos() {
+            const grid = document.getElementById('woPhotosGrid');
+            if (!grid) return;
+            grid.innerHTML = woPhotos.map(p => `
+                <div class="relative rounded-xl overflow-hidden border border-zinc-300 bg-zinc-100 aspect-video group">
+                    <img src="${p.src}" alt="Evidencia" class="w-full h-full object-cover" />
+                    <button type="button" onclick="removeWorkOrderPhoto('${p.id}')" class="no-print absolute top-1.5 right-1.5 bg-red-600 text-white rounded-full p-1 shadow opacity-90 hover:opacity-100">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>`).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function sanitizeFileName(str) {
+            return (str || 'Cliente').trim().replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_-]+/g, '_');
+        }
+
+        function printDocument(kind) {
+            const originalTitle = document.title;
+            if (kind === 'workorder') {
+                const client = sanitizeFileName(document.getElementById('woClient').value);
+                const num = sanitizeFileName(document.getElementById('woNumber').value);
+                document.title = `Orden_de_Trabajo_${client}_${num}`;
+            } else {
+                const client = sanitizeFileName(document.getElementById('warClient').value);
+                const serial = sanitizeFileName(document.getElementById('warSerial').value);
+                document.title = `Hoja_de_Garantia_${client}_${serial}`;
+            }
+            window.print();
+            setTimeout(() => { document.title = originalTitle; }, 1000);
+        }
+
+        function exportToCSV() {
+            const headers = ['Cliente', 'Telefono', 'Tipo', 'MarcaModelo', 'Serie', 'Uso', 'FrecuenciaMeses', 'UltimoMant'];
+            const rows = equipments.map(e => [e.client, e.phone, e.type, e.brandModel, e.serial, e.usage, e.intervalMonths, e.lastServiceDate]
+                .map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `MVP_Equipos_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function copyShareLink() {
+            const temp = document.createElement('input');
+            temp.value = window.location.href;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Enlace copiado. Todo lo que ingreses se sincroniza en tiempo real.');
+        }
+
+        // =========================================================
+        // INICIALIZACIÓN
+        // =========================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            applyCompanyLogo(companyLogoSrc);
+            populateCatalogSelect('eqCatalogSelect');
+            populateCatalogSelect('warCatalogSelect');
+            populateCatalogSelect('woCatalogSelect');
+
+            const today = new Date().toISOString().split('T')[0];
+            if (!document.getElementById('woDate').value) document.getElementById('woDate').value = today;
+            if (!document.getElementById('warPurchaseDate').value) {
+                document.getElementById('warPurchaseDate').value = today;
+                updateWarrantyDates();
+            }
+
+            try {
+                const wd = JSON.parse(localStorage.getItem(STORAGE_KEY_WARRANTY_DRAFT) || 'null');
+                if (wd) window.applyCloudWarrantyDraft(wd);
+                const wod = JSON.parse(localStorage.getItem(STORAGE_KEY_WO_DRAFT) || 'null');
+                if (wod) window.applyCloudWorkOrderDraft(wod);
+            } catch (e) {}
+
+            renderEquipments();
+            renderHistory();
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
